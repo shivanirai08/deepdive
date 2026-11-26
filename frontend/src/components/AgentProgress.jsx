@@ -1,116 +1,72 @@
-/**
- * AgentProgress.jsx — Agent Pipeline Visualization
- * ==================================================
- * WHY THIS COMPONENT:
- * This is the STAR of the UI. While agents work, users see a real-time
- * visualization of the pipeline:
- *
- *   🧠 Planner ──── ✅ Done
- *       │
- *   🔍 Search ──── ⏳ Active (pulsing glow)
- *       │
- *   📊 Analyzer ── ⏸ Waiting
- *       │
- *   ✍️  Writer ──── ⏸ Waiting
- *
- * WHY a pipeline (not a progress bar):
- * A progress bar shows "40% done" — meaningless. The pipeline shows:
- * - WHICH agent is working right now
- * - WHAT each agent does (via role descriptions)
- * - HOW MANY steps are left
- * This makes the wait educational and engaging rather than frustrating.
- *
- * States for each agent:
- * - 'waiting': greyed out, hasn't started yet
- * - 'active': purple glow, pulsing animation, showing status text
- * - 'done': green, checkmark, completed
- *
- * WHY real-time updates:
- * These come from SSE events. The parent App component updates the
- * agentStates object, and React re-renders only the changed agents.
- */
+import { useEffect, useState } from 'react'
+import { IconCheck } from './Icons'
 
 const AGENTS = [
-    {
-        key: 'planner',
-        icon: '🧠',
-        name: 'Planner Agent',
-        role: 'Breaks down your question into focused research sub-tasks',
-    },
-    {
-        key: 'search',
-        icon: '🔍',
-        name: 'Search Agent',
-        role: 'Searches the web for relevant sources and articles',
-    },
-    {
-        key: 'analyzer',
-        icon: '📊',
-        name: 'Analyzer Agent',
-        role: 'Extracts insights and identifies patterns across sources',
-    },
-    {
-        key: 'writer',
-        icon: '✍️',
-        name: 'Writer Agent',
-        role: 'Compiles everything into a polished research report',
-    },
+    { key: 'planner', name: 'Planner', role: 'Splits the question into sub-questions worth answering' },
+    { key: 'search', name: 'Searcher', role: 'Finds sources on the web for each sub-question' },
+    { key: 'analyzer', name: 'Analyst', role: 'Cross-checks the sources and pulls out the numbers' },
+    { key: 'writer', name: 'Writer', role: 'Writes the report with numbered citations' },
 ]
 
-function AgentProgress({ query, agentStates }) {
-    return (
-        <div className="progress-container">
-            <h2 className="progress-title">Agents at Work</h2>
-            <p className="progress-subtitle">
-                Researching: <strong>"{query}"</strong>
-            </p>
+function useElapsed() {
+    const [s, setS] = useState(0)
+    useEffect(() => {
+        const t = setInterval(() => setS((n) => n + 1), 1000)
+        return () => clearInterval(t)
+    }, [])
+    return s
+}
 
-            <div className="pipeline">
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+function AgentProgress({ query, agentStates }) {
+    const elapsed = useElapsed()
+    const started = AGENTS.some((a) => agentStates[a.key]?.status !== 'waiting')
+    const slowStart = !started && elapsed >= 12
+
+    return (
+        <section className="run">
+            <header className="run-head">
+                <h1>{query}</h1>
+                <p className="run-clock" aria-live="off">
+                    <span>{clock(elapsed)}</span> elapsed
+                </p>
+            </header>
+
+            {slowStart && (
+                <p className="run-wait" role="status">
+                    Still connecting. The server sleeps when nobody is using it and can take up to a
+                    minute to wake. Nothing is wrong; keep this tab open.
+                </p>
+            )}
+
+            <ol className="ledger">
                 {AGENTS.map((agent) => {
                     const state = agentStates[agent.key] || { status: 'waiting', message: '' }
-
+                    const text = state.message && state.message.length > 220
+                        ? state.message.slice(0, 220) + '…'
+                        : state.message
                     return (
-                        <div
-                            key={agent.key}
-                            className={`pipeline-agent ${state.status}`}
-                            id={`agent-${agent.key}`}
-                        >
-                            {/* Agent Icon Node */}
-                            <div className="agent-node">
-                                {state.status === 'done' ? '✅' : agent.icon}
+                        <li key={agent.key} className={`ledger-row ${state.status}`} aria-current={state.status === 'active' ? 'step' : undefined}>
+                            <span className="ledger-state" aria-hidden="true">
+                                {state.status === 'done' && <IconCheck width={16} height={16} />}
+                                {state.status === 'active' && <span className="pulse" />}
+                            </span>
+                            <div className="ledger-body">
+                                <h2><span className="ledger-name">{agent.name}</span></h2>
+                                <p className="ledger-role">{agent.role}</p>
+                                {state.status !== 'waiting' && text && <p className="ledger-msg">{text}</p>}
                             </div>
-
-                            {/* Agent Info */}
-                            <div className="agent-info">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-                                    <div className="agent-name">{agent.name}</div>
-                                    <span className="agent-status-badge">
-                                        {state.status === 'active' && (
-                                            <span className="spinner" />
-                                        )}
-                                        {state.status === 'waiting' && 'Waiting'}
-                                        {state.status === 'active' && 'Running'}
-                                        {state.status === 'done' && 'Complete'}
-                                    </span>
-                                </div>
-
-                                <div className="agent-role">{agent.role}</div>
-
-                                {/* Status message — only shown for active and done agents */}
-                                {(state.status === 'active' || state.status === 'done') && state.message && (
-                                    <div className="agent-status-text">
-                                        {state.message.length > 200
-                                            ? state.message.substring(0, 200) + '...'
-                                            : state.message
-                                        }
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                            <span className="ledger-tag">
+                                {state.status === 'waiting' && 'Waiting'}
+                                {state.status === 'active' && 'Working'}
+                                {state.status === 'done' && 'Done'}
+                            </span>
+                        </li>
                     )
                 })}
-            </div>
-        </div>
+            </ol>
+        </section>
     )
 }
 

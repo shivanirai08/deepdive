@@ -1,29 +1,11 @@
-/**
- * ReportViewer.jsx — Research Report Display
- * ============================================
- * WHY THIS COMPONENT:
- * After all 4 agents complete, the final Markdown report is displayed here.
- * We use react-markdown to render the Markdown into beautiful HTML that
- * matches our GenZ design system.
- *
- * Features:
- * 1. Full Markdown rendering (headers, lists, bold, links, code blocks, etc.)
- * 2. Glassmorphic card container — consistent with the rest of the UI
- * 3. Copy button — one click to copy the full report text
- * 4. "New Research" button — starts a fresh research session
- * 5. GFM support — GitHub Flavored Markdown (tables, strikethrough, etc.)
- *
- * WHY react-markdown (not dangerouslySetInnerHTML):
- * react-markdown safely converts Markdown to React components.
- * dangerouslySetInnerHTML would require a separate Markdown→HTML library
- * AND expose us to XSS attacks if the LLM output contains malicious HTML.
- */
-
+import { Children, Fragment } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import ChartVisualizations from './ChartVisualizations'
+import { applyTheme, getTheme } from '../lib/theme'
+import { IconDownload, IconCopy, IconFile, IconPlus } from './Icons'
 
 function ReportViewer({ report, query, onNewResearch, onCopy, chartData = null }) {
 
@@ -32,11 +14,13 @@ function ReportViewer({ report, query, onNewResearch, onCopy, chartData = null }
         if (!element) return;
 
         // Add a class temporarily to force light mode for the PDF
+        const prevTheme = getTheme();
+        if (prevTheme === 'dark') applyTheme('light', false); // charts are bitmaps: render them for white paper
         element.classList.add('pdf-mode');
 
         try {
             // Wait a small tick for CSS to apply
-            await new Promise(resolve => setTimeout(resolve, 300));
+            await new Promise(resolve => setTimeout(resolve, 500));
 
             const canvas = await html2canvas(element, {
                 scale: 1, // Reduced to 1 to prevent huge canvas failure
@@ -98,81 +82,81 @@ function ReportViewer({ report, query, onNewResearch, onCopy, chartData = null }
         } finally {
             // Remove the light mode class after export
             element.classList.remove('pdf-mode');
+            if (prevTheme === 'dark') applyTheme('dark', false);
         }
     };
 
-    // Custom renderers
+    const handleExportMarkdown = () => {
+        const blob = new Blob([report], { type: 'text/markdown;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        const base = typeof query === 'string' && query.trim()
+            ? query.replace(/[^a-z0-9]/gi, '_').toLowerCase().slice(0, 60)
+            : 'research'
+        a.href = url
+        a.download = `${base}_report.md`
+        a.click()
+        URL.revokeObjectURL(url)
+    }
+
+    // Mark plain-text citations like [1] or [2, 3] with the highlighter.
+    const mark = (children) =>
+        Children.map(children, (child) => {
+            if (typeof child !== 'string') return child
+            return child.split(/(\s*\[\d+(?:\s*,\s*\d+)*\])/g).map((part, i) =>
+                /^\s*\[\d+(?:\s*,\s*\d+)*\]$/.test(part)
+                    ? (
+                        <Fragment key={i}>
+                            {'\u2060'}
+                            <mark className="cite" style={{ '--i': Math.min(i, 12) }}>{part.trim().slice(1, -1)}</mark>
+                        </Fragment>
+                    )
+                    : part
+            )
+        })
+
     const components = {
-        // Look for text like [1] and style it
-        text: (props) => {
-            // react-markdown doesn't easily let us override text nodes directly this way in newer versions without rehype,
-            // so we'll just rely on CSS and standard formatting.
-            return props.children;
-        },
-        a: ({ node, ...props }) => {
-            // Find citation links if LLM generated them
-            if (props.children && typeof props.children[0] === 'string' && props.children[0].match(/^\[\d+\]$/)) {
-                return <sup className="citation-sup"><a {...props}>{props.children}</a></sup>
-            }
-            return <a {...props} />
-        }
+        p: ({ node, children, ...props }) => <p {...props}>{mark(children)}</p>,
+        li: ({ node, children, ...props }) => <li {...props}>{mark(children)}</li>,
+        td: ({ node, children, ...props }) => <td {...props}>{mark(children)}</td>,
+        a: ({ node, children, ...props }) => (
+            <a {...props} target="_blank" rel="noopener noreferrer">{children}</a>
+        ),
     }
 
     return (
-        <div className="report-container">
-            {/* Header with actions */}
-            <div className="report-header">
-                <div>
-                    <h2>Research Report</h2>
-                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Query: "{query}"
-                    </p>
-                </div>
-
+        <article className="report">
+            <header className="report-head">
+                <h1>{query}</h1>
                 <div className="report-actions">
-                    <button
-                        className="report-action-btn"
-                        onClick={handleExportPDF}
-                        id="export-pdf-btn"
-                    >
-                        📥 Export PDF
+                    <button className="btn-quiet" onClick={handleExportPDF} id="export-pdf-btn">
+                        <IconDownload /><span>PDF</span>
                     </button>
-                    <button
-                        className="report-action-btn"
-                        onClick={onCopy}
-                        id="copy-report-btn"
-                    >
-                        📋 Copy
+                    <button className="btn-quiet" onClick={handleExportMarkdown} id="export-md-btn">
+                        <IconFile /><span>Markdown</span>
                     </button>
-                    <button
-                        className="report-action-btn"
-                        onClick={onNewResearch}
-                        id="new-research-btn"
-                    >
-                        ✨ New Research
+                    <button className="btn-quiet" onClick={onCopy} id="copy-report-btn">
+                        <IconCopy /><span>Copy</span>
+                    </button>
+                    <button className="btn-quiet" onClick={onNewResearch} id="new-research-btn">
+                        <IconPlus /><span>New research</span>
                     </button>
                 </div>
-            </div>
+            </header>
 
-            {/* Report content */}
-            <div className="report-card" id="report-content-export">
+            <div className="report-sheet" id="report-content-export">
                 <div className="markdown-body">
                     {report ? (
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            components={components}
-                        >
+                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
                             {report}
                         </ReactMarkdown>
                     ) : (
-                        <p style={{ color: 'var(--text-muted)', textAlign: 'center' }}>
-                            No report content available.
-                        </p>
+                        <p className="report-empty">This run saved no report text.</p>
                     )}
                 </div>
                 {chartData && <ChartVisualizations data={chartData} />}
             </div>
-        </div>
+        </article>
     )
 }
 

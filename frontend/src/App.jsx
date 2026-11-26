@@ -18,7 +18,7 @@ import ResearchInput from './components/ResearchInput'
 import AgentProgress from './components/AgentProgress'
 import ReportViewer from './components/ReportViewer'
 import HistorySidebar from './components/HistorySidebar'
-import AuthModal from './components/AuthModal'
+import AuthScreen from './components/AuthScreen'
 import { supabase } from './lib/supabase'
 
 // Back-end URL pointer (Uses environment variable in production, falls back to localhost)
@@ -125,8 +125,12 @@ function App() {
                 body: JSON.stringify({ query: researchQuery }),
             })
 
+            if (response.status === 401) {
+                await supabase.auth.signOut()
+                return
+            }
             if (!response.ok) {
-                throw new Error(`Server error: ${response.status}`)
+                throw new Error(`The server answered with an error (${response.status}). Try again in a moment.`)
             }
 
             // Fetch history immediately so the user sees the 'in_progress' task in the sidebar
@@ -156,7 +160,10 @@ function App() {
                 }
             }
         } catch (e) {
-            setError(e.message)
+            const offline = /failed to fetch|networkerror|load failed/i.test(e.message || '')
+            setError(offline
+                ? 'Could not reach the research server. It may still be waking up; wait a minute and try again.'
+                : e.message)
             setScreen('input')
         }
     }
@@ -245,31 +252,19 @@ function App() {
 
     // ─── Render ───────────────────────────────────────────
     if (authLoading) {
-        return <div className="app-container"><div className="spinner" style={{ margin: 'auto', width: '40px', height: '40px' }}></div></div>
-    }
-
-    // If not logged in, show Auth modal over a minimal background
-    if (!session) {
         return (
-            <div className="app-container">
-                <div className="app-bg">
-                    <div className="orb orb-1" />
-                    <div className="orb orb-2" />
-                    <div className="orb orb-3" />
-                </div>
-                <AuthModal />
+            <div className="boot" role="status" aria-label="Loading">
+                <span className="pulse" />
             </div>
         )
     }
 
-    return (
-        <div className="app-container">
-            <div className="app-bg">
-                <div className="orb orb-1" />
-                <div className="orb orb-2" />
-                <div className="orb orb-3" />
-            </div>
+    if (!session) {
+        return <AuthScreen />
+    }
 
+    return (
+        <div className="shell">
             <HistorySidebar
                 history={history}
                 activeId={selectedTaskId}
@@ -279,22 +274,16 @@ function App() {
                 onLogout={handleLogout}
             />
 
-            <main className="main-content">
+            <main className="stage" id="main">
                 {screen === 'input' && (
                     <>
                         <HeroSection />
-                        <ResearchInput
-                            onSubmit={startResearch}
-                            error={error}
-                        />
+                        <ResearchInput onSubmit={startResearch} error={error} />
                     </>
                 )}
 
                 {screen === 'progress' && (
-                    <AgentProgress
-                        query={query}
-                        agentStates={agentStates}
-                    />
+                    <AgentProgress query={query} agentStates={agentStates} />
                 )}
 
                 {screen === 'report' && (
@@ -309,11 +298,10 @@ function App() {
             </main>
 
             {copyToast && (
-                <div className="copy-toast">✓ Report copied to clipboard!</div>
+                <div className="toast" role="status">Report copied to clipboard</div>
             )}
         </div>
     )
 }
 
 export default App
-

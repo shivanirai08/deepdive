@@ -2,14 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="AI-powered multi-agent research assistant that generates comprehensive research reports using 4 specialized AI agents" />
-    <title>ResearchAI — Multi-Agent Research Assistant</title>
-    <!-- Google Fonts: Space Grotesk for headings, Inter for body -->
+    <meta name="description" content="DeepDive turns a broad question into a cited research report. Four agents plan, search, analyze and write while you watch." />
+    <title>DeepDive — sourced research reports</title>
+    <meta name="theme-color" content="#f3f4f0" />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('deepdive-theme'); } catch (e) {}
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#12161d');
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="root"></div>

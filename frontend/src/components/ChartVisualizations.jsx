@@ -9,6 +9,7 @@ import {
     ArcElement
 } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
+import { useTheme } from '../lib/theme';
 
 ChartJS.register(
     CategoryScale,
@@ -21,6 +22,8 @@ ChartJS.register(
 );
 
 function ChartVisualizations({ data }) {
+    const theme = useTheme();
+    const dark = theme === 'dark';
     if (!data || !Array.isArray(data) || data.length === 0) {
         return null;
     }
@@ -33,79 +36,63 @@ function ChartVisualizations({ data }) {
     const labels = safeData.map(d => d.label);
     const values = safeData.map(d => d.value);
 
-    const colors = [
-        'rgba(168, 85, 247, 0.8)', // Purple
-        'rgba(236, 72, 153, 0.8)', // Pink
-        'rgba(6, 182, 212, 0.8)',  // Cyan
-        'rgba(34, 197, 94, 0.8)',  // Green
-        'rgba(234, 179, 8, 0.8)',  // Yellow
-        'rgba(239, 68, 68, 0.8)'   // Red
-    ];
+    const INK = dark ? '#eceee9' : '#1b2330'
+    const MUTED = dark ? '#98a1ae' : '#5c6675'
+    const GRID = dark ? 'rgba(236,238,233,0.12)' : 'rgba(27,35,48,0.1)'
+    const GAP = dark ? '#1a2029' : '#fbfbf8'
+    const colors = dark
+        ? ['#eceee9', '#8da2ff', '#f5d84a', '#6fc2b4', '#ff9d8a', '#98a1ae']
+        : ['#1b2330', '#2b45c4', '#e3b800', '#4d8b80', '#b24a36', '#8a93a3']
 
     const chartData = {
         labels,
         datasets: [
             {
-                label: 'Extracted Data',
+                label: 'Extracted figure',
                 data: values,
                 backgroundColor: colors.slice(0, values.length),
-                borderColor: colors.slice(0, values.length).map(c => c.replace('0.8', '1')),
-                borderWidth: 1,
+                borderColor: GAP,
+                borderWidth: 2,
+                borderRadius: 2,
             },
         ],
-    };
+    }
+
+    const font = { family: "'Hanken Grotesk', system-ui, sans-serif", size: 12 }
 
     const options = {
         responsive: true,
         plugins: {
-            legend: {
-                position: 'top',
-                labels: { color: '#f0eef6' }
-            },
-            title: {
-                display: true,
-                text: 'Key Metrics Analysis',
-                color: '#f0eef6',
-                font: { size: 16 }
-            },
+            legend: { display: false },
+            title: { display: false },
         },
         scales: {
-            y: {
-                ticks: { color: '#a09bb5' },
-                grid: { color: 'rgba(255, 255, 255, 0.1)' }
-            },
-            x: {
-                ticks: { color: '#a09bb5' },
-                grid: { color: 'rgba(255, 255, 255, 0.1)' }
-            }
-        }
-    };
+            y: { ticks: { color: MUTED, font }, grid: { color: GRID }, border: { display: false } },
+            x: { ticks: { color: INK, font }, grid: { display: false }, border: { color: INK } },
+        },
+    }
 
     const donutOptions = {
         responsive: true,
-        plugins: {
-            legend: {
-                position: 'right',
-                labels: { color: '#f0eef6' }
-            }
-        }
-    };
+        cutout: '62%',
+        plugins: { legend: { position: 'bottom', labels: { color: INK, font, boxWidth: 10, boxHeight: 10, padding: 14 } } },
+    }
 
     return (
-        <div className="chart-section" style={{ marginTop: '40px', padding: '20px', background: 'rgba(0,0,0,0.2)', borderRadius: '12px' }}>
-            <h3 style={{ color: 'var(--accent-purple)', marginBottom: '20px' }}>Data Visualizations</h3>
-            <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 400px', minWidth: '300px' }}>
+        <section className="figures" aria-label="Figures extracted from the sources">
+            <h2>Figures from the sources</h2>
+            <div className="figures-grid">
+                <div className="figure-bar">
                     <Bar options={options} data={chartData} />
                 </div>
                 {safeData.length <= 6 && safeData.length > 1 && (
-                    <div style={{ flex: '0 1 300px', margin: '0 auto' }}>
+                    <div className="figure-donut">
                         <Doughnut options={donutOptions} data={chartData} />
                     </div>
                 )}
             </div>
-        </div>
-    );
+        </section>
+    )
 }
 
 export default ChartVisualizations;

@@ -1,120 +1,76 @@
-/**
- * ResearchInput.jsx — Research Query Input Component
- * ====================================================
- * WHY THIS COMPONENT:
- * This is the primary interaction point. The user types their research
- * question here and hits "Generate Report". Design goals:
- * 1. Glassmorphic card (frosted glass effect) — premium feel
- * 2. Glowing border on focus — visual feedback that it's active
- * 3. Topic chips below — inspiration for users who don't know what to ask
- * 4. Character count — gives feedback without being restrictive
- * 5. Big, attractive submit button — clear call-to-action
- *
- * WHY topic chips:
- * Users often have "blank page syndrome" — they don't know what to type.
- * Pre-made chips give them instant starting points. Clicking a chip
- * fills the textarea automatically.
- */
-
 import { useState } from 'react'
+import { IconArrow, IconAlert } from './Icons'
 
-const SUGGESTED_TOPICS = [
-    'AI Ethics & Bias in 2025',
-    'Quantum Computing Breakthroughs',
-    'Climate Change Solutions',
-    'Future of Remote Work',
-    'Web3 & Blockchain Evolution',
-    'Mental Health & Gen Z',
+const STARTING_POINTS = [
+    'How are hospitals using AI for diagnosis, and what does the evidence say?',
+    'What are the leading approaches to grid-scale energy storage?',
+    'Does a four-day work week improve productivity? Compare the trials.',
+    'Where is quantum computing actually useful today?',
 ]
 
 function ResearchInput({ onSubmit, error }) {
-    const [inputValue, setInputValue] = useState('')
-    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [value, setValue] = useState('')
+    const [busy, setBusy] = useState(false)
 
-    const handleSubmit = async () => {
-        const trimmed = inputValue.trim()
-        if (!trimmed || isSubmitting) return
-
-        setIsSubmitting(true)
-        await onSubmit(trimmed)
-        setIsSubmitting(false)
+    const submit = async () => {
+        const text = value.trim()
+        if (!text || busy) return
+        setBusy(true)
+        await onSubmit(text)
+        setBusy(false)
     }
 
-    const handleKeyDown = (e) => {
-        // WHY Ctrl+Enter instead of Enter:
-        // Enter creates newlines (expected in a textarea).
-        // Ctrl+Enter is the universal "submit" shortcut for text areas.
+    const onKeyDown = (e) => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault()
-            handleSubmit()
+            submit()
         }
     }
 
-    const handleChipClick = (topic) => {
-        setInputValue(topic)
-    }
-
     return (
-        <>
-            <div className="research-input-container">
-                <div className="research-input-card" id="research-input">
-                    <textarea
-                        className="research-textarea"
-                        placeholder="What do you want to research? Try something like 'Impact of AI on healthcare systems' or 'Latest breakthroughs in renewable energy'..."
-                        value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        id="research-query-textarea"
-                    />
-
-                    <div className="research-input-footer">
-                        <span className="char-count">
-                            {inputValue.length} characters • Ctrl+Enter to submit
-                        </span>
-
-                        <button
-                            className="submit-btn"
-                            onClick={handleSubmit}
-                            disabled={!inputValue.trim() || isSubmitting}
-                            id="submit-research-btn"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <span className="spinner" />
-                                    Generating...
-                                </>
-                            ) : (
-                                <>
-                                    Generate Report 🚀
-                                </>
-                            )}
-                        </button>
+        <section className="ask">
+            {error && (
+                <div className="notice-error" role="alert">
+                    <IconAlert width={18} height={18} />
+                    <div>
+                        <strong>That run did not finish.</strong>
+                        <p>{error}</p>
                     </div>
                 </div>
+            )}
 
-                {/* Error display */}
-                {error && (
-                    <div className="error-container" style={{ margin: '20px 0', padding: '20px' }}>
-                        <div className="error-icon">⚠️</div>
-                        <div className="error-title">Something went wrong</div>
-                        <div className="error-message">{error}</div>
-                    </div>
-                )}
+            <label className="ask-field" htmlFor="research-query">
+                <span className="sr-only">Research question</span>
+                <textarea
+                    id="research-query"
+                    rows={4}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder="e.g. How effective are heat pumps in cold climates?"
+                    maxLength={600}
+                />
+            </label>
+
+            <div className="ask-bar">
+                <span className="ask-hint">Ctrl + Enter to start · usually takes 1 to 3 minutes</span>
+                <button className="btn-primary" onClick={submit} disabled={!value.trim() || busy}>
+                    <span>{busy ? 'Starting…' : 'Start research'}</span>
+                    {!busy && <IconArrow />}
+                </button>
             </div>
 
-            {/* Suggested topic chips */}
-            <div className="topic-chips">
-                {SUGGESTED_TOPICS.map((topic) => (
-                    <button
-                        key={topic}
-                        className="topic-chip"
-                        onClick={() => handleChipClick(topic)}
-                    >
-                        {topic}
-                    </button>
-                ))}
+            <div className="starts">
+                <h2>Or begin from one of these</h2>
+                <ul>
+                    {STARTING_POINTS.map((t) => (
+                        <li key={t}>
+                            <button type="button" onClick={() => setValue(t)}>{t}</button>
+                        </li>
+                    ))}
+                </ul>
             </div>
-        </>
+        </section>
     )
 }
 
