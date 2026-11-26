@@ -50,7 +50,7 @@ function AgentProgress({ query, agentStates }) {
                         <li key={agent.key} className={`ledger-row ${state.status}`} aria-current={state.status === 'active' ? 'step' : undefined}>
                             <span className="ledger-state" aria-hidden="true">
                                 {state.status === 'done' && <IconCheck width={16} height={16} />}
-                                {state.status === 'active' && <span className="pulse" />}
+                                {state.status === 'active' && <span className="spin" />}
                             </span>
                             <div className="ledger-body">
                                 <h2><span className="ledger-name">{agent.name}</span></h2>

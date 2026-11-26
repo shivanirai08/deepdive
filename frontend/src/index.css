@@ -401,8 +401,15 @@ mark.cite {
   width: 24px; height: 24px; margin: 2px auto 0; border-radius: 50%; background: var(--ink); color: var(--ground);
 }
 .ledger-row.waiting .ledger-state::before {
-  content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--rule-strong);
+  content: ''; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--rule-strong);
 }
+/* Working: the same empty ring, with one arc of ink travelling round it. */
+.spin {
+  display: block; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%;
+  border: 2px solid var(--rule-strong); border-top-color: var(--ink);
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 .ledger-body h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.005em; line-height: 28px; }
 .ledger-name {
   background-image: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 94%, transparent 94%);
@@ -526,4 +533,5 @@ mark.cite {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .spin { animation: spin 2.4s linear infinite !important; } /* slow, but still shows it is working */
 }
