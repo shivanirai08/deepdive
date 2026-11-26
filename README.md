@@ -1,6 +1,6 @@
-# 🔍 Multi-Agent Research Assistant
+# 🔍 DeepDive : Research Assistant
 
-An AI-powered, production-ready research platform that orchestrates multiple specialized agents using **CrewAI**, **FastAPI**, and **React**. The system accepts complex research topics, breaks them down into sub-tasks, conducts real-time web searches, analyzes the findings, generates a professional Markdown report, and formats quantitative key metrics into visual charts.
+An AI-powered, production-ready multi agent research platform that orchestrates multiple specialized agents using **CrewAI**, **FastAPI**, and **React**. The system accepts complex research topics, breaks them down into sub-tasks, conducts real-time web searches, analyzes the findings, generates a professional Markdown report, and formats quantitative key metrics into visual charts.
 
 ---
 
@@ -13,9 +13,8 @@ An AI-powered, production-ready research platform that orchestrates multiple spe
   - ✍️ **Writer Agent:** Assembles the synthesized insights into a comprehensive, publication-grade report.
 - **Server-Sent Events (SSE):** Streaming progress updates from the backend to the frontend in real time, so users can watch the agents think, search, analyze, and write.
 - **Dynamic Visualizations:** Automatically extracts structured JSON data from agent analyses and renders interactive charts (Bar & Doughnut) using Chart.js.
-- **Semantic Vector Storage:** Features a local **ChromaDB** database vector store to save and search collected documents semantically.
-- **Secure Authentication & Session History:** Integrates **Supabase Auth** and Database with Row Level Security (RLS) to manage user accounts and sync research histories securely.
-- **Rich User Interface:** Modern React frontend featuring a dark-themed glassmorphic design, subtle micro-animations, glowing background gradients, and direct PDF/Markdown exports.
+- **Secure Authentication & Session History:** Email/password sign-up and login via **Supabase Auth**, with a Postgres database and Row Level Security (RLS) so each user only sees their own research history.
+- **Rich User Interface:** Modern React frontend featuring a dark-themed glassmorphic design, subtle micro-animations, glowing background gradients, and PDF/Markdown export.
 
 ---
 
@@ -29,8 +28,7 @@ graph TD
     B -->|Initialize| C[CrewAI Sequencer]
     C -->|1. Plan Tasks| D[Planner Agent]
     D -->|Sub-Tasks| E[Search Agent]
-    E -->|Web Searches via Tavily| F[Local ChromaDB]
-    E -->|Collected Sources| G[Analyzer Agent]
+    E -->|Web Searches via Tavily| G[Analyzer Agent]
     G -->|Extracted Insights & JSON| H[Writer Agent]
     H -->|Final Markdown Report| I[FastAPI Server]
     I -->|Save State| J[(Supabase PostgreSQL)]
@@ -39,7 +37,7 @@ graph TD
 ```
 
 1. **Planner Agent:** Receives the broad topic (e.g., *"Ethical Implications of AI"*) and splits it into 3 to 5 targeted research tasks.
-2. **Search Agent:** Loops through the sub-tasks, generating queries to crawl the web using Tavily Search. Results are structured and stored locally in ChromaDB for future semantic similarity matching.
+2. **Search Agent:** Loops through the sub-tasks, generating queries to crawl the web using Tavily Search. Results are passed on as structured sources.
 3. **Analyzer Agent:** Analyzes the search corpus, highlights debates or contradictions, and builds a strict JSON payload under a `## Visualization Data` section.
 4. **Writer Agent:** Compiles everything into a clean Markdown document complete with inline citation numbers (e.g., `[1]`, `[2]`) referencing a compiled bibliography.
 
@@ -48,7 +46,7 @@ graph TD
 ## 🛠️ Prerequisites
 
 Before you start, make sure you have:
-- **Python 3.10 to 3.12** installed on your machine.
+- **Python 3.11** (see `.python-version`) installed on your machine.
 - **Node.js (v18+)** and `npm` installed.
 - A **Groq Cloud API Key** (register free at [console.groq.com](https://console.groq.com)).
 - A **Tavily Search API Key** (register free at [tavily.com](https://tavily.com)).
@@ -62,7 +60,7 @@ Before you start, make sure you have:
 
 1. Create a new project in your Supabase dashboard.
 2. Navigate to the **SQL Editor** on the left menu.
-3. Copy the contents of [supabase_schema.sql](file:///c:/Users/palak/OneDrive/Desktop/multi-agent-research-assistant/backend/supabase_schema.sql) and paste it into the query box.
+3. Copy the contents of [backend/supabase_schema.sql](backend/supabase_schema.sql) and paste it into the query box.
 4. Click **Run** to set up the `research_tasks` table, indexes, and Row Level Security (RLS) policies.
 
 ---
@@ -82,18 +80,14 @@ Before you start, make sure you have:
    ```bash
    pip install -r requirements.txt
    ```
-4. Copy the environment variables template to your own `.env` file:
-   ```bash
-   cp .env.example .env
-   ```
-5. Open `.env` and fill in your API keys and Supabase credentials:
+4. Create a `.env` file in the project root and fill in your API keys and Supabase credentials:
    ```env
    GROQ_API_KEY=your-groq-key
    TAVILY_API_KEY=your-tavily-key
    SUPABASE_URL=https://your-project.supabase.co
    SUPABASE_KEY=your-supabase-anon-key
    ```
-6. Start the FastAPI backend server using Uvicorn:
+5. Start the FastAPI backend server using Uvicorn:
    ```bash
    uvicorn backend.main:app --reload
    ```
@@ -111,16 +105,14 @@ Before you start, make sure you have:
    ```bash
    npm install
    ```
-3. Copy the frontend environment variables template:
-   ```bash
-   cp .env.example .env
-   ```
-4. Edit `frontend/.env` to include your Supabase configuration:
+3. Create `frontend/.env` with your Supabase configuration:
    ```env
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   # Optional locally (defaults to http://localhost:8000); required in production
+   VITE_API_URL=https://your-backend.onrender.com
    ```
-5. Launch the local Vite development server:
+4. Launch the local Vite development server:
    ```bash
    npm run dev
    ```
@@ -131,7 +123,7 @@ Before you start, make sure you have:
 ## 📂 Project Directory Structure
 
 ```
-multi-agent-research-assistant/
+deepdive/
 ├── backend/
 │   ├── agents/                   # Definitions and prompt templates for agents
 │   │   ├── planner_agent.py
@@ -159,9 +151,11 @@ multi-agent-research-assistant/
 │   │   ├── App.jsx               # Main screen layout and API handlers
 │   │   ├── index.css             # Vanilla CSS UI and glassmorphism styling
 │   │   └── main.jsx
+│   ├── .env                      # Frontend config (git-ignored)
 │   ├── package.json
 │   └── vite.config.js
 │
+├── .env                          # Backend secrets (git-ignored)
 ├── requirements.txt              # Backend dependencies
 └── README.md                     # Documentation
 ```
@@ -187,3 +181,15 @@ multi-agent-research-assistant/
 ## 🔒 Row Level Security (RLS)
 
 All research reports and history items are guarded by Supabase Row Level Security. Authenticated user tokens are validated in the backend, ensuring users can only create, view, or update their own reports.
+
+---
+
+## 🌐 Deployment
+
+- **Backend:** Deploy to Render (or similar) with the start command `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` the four backend env vars from `.env`, plus `ALLOWED_ORIGINS` set to your frontend URL (comma-separated, no trailing slash).
+- **Frontend:** Build with `npm run build` and host `frontend/dist` (Vercel/Netlify/Render Static). Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_API_URL` in the host's environment settings.
+
+## 🛣️ Roadmap
+
+- Add a vector store (e.g. ChromaDB) for semantic recall of past sources.
+- Persist chart data with each saved report.

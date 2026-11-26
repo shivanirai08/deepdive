@@ -27,6 +27,7 @@ WHY FastAPI (not Flask/Django):
 - High performance (built on Starlette/Uvicorn)
 """
 
+import os
 import json
 import asyncio
 from contextlib import asynccontextmanager
@@ -89,9 +90,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Comma-separated list of allowed frontend origins, e.g.
+# ALLOWED_ORIGINS=https://deepdive.vercel.app,http://localhost:5173
+# Defaults to local Vite dev servers. Auth uses a Bearer header, not cookies.
+ALLOWED_ORIGINS = [
+    o.strip().rstrip("/")
+    for o in os.getenv(
+        "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

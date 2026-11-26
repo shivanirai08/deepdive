@@ -43,21 +43,17 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
 # ─── LLM Configuration ─────────────────────────────────────
-# WHY ChatGroq directly (not a string):
-# CrewAI's string-based LLM config (e.g., "groq/llama-3.3-70b-versatile")
-# requires the `litellm` package. Instead, we use langchain-groq's ChatGroq
-# directly, which is already installed and works natively with CrewAI.
-# Groq's LPU inference is EXTREMELY fast — 10-30x faster than GPU-based hosting.
+# Newer CrewAI (1.x) validates `llm` as a string or a crewai LLM object and
+# rejects LangChain chat models such as ChatGroq. crewai.LLM talks to Groq
+# through litellm using the "groq/<model>" naming.
 LLM_MODEL_NAME = "llama-3.3-70b-versatile"
 
 _llm_instance = None
 
 def get_llm():
     """
-    Returns a singleton ChatGroq LLM instance.
-    WHY lazy init: Importing and creating the LLM at module load time
-    would crash if GROQ_API_KEY isn't set. Lazy init defers the crash
-    to when the LLM is actually needed.
+    Returns a singleton crewai LLM instance backed by Groq.
+    Lazy init so the app can import without GROQ_API_KEY set.
     """
     global _llm_instance
     if _llm_instance is None:
@@ -66,9 +62,9 @@ def get_llm():
                 "GROQ_API_KEY must be set in .env file. "
                 "Get it free at https://console.groq.com"
             )
-        from langchain_groq import ChatGroq
-        _llm_instance = ChatGroq(
-            model=LLM_MODEL_NAME,
+        from crewai import LLM
+        _llm_instance = LLM(
+            model=f"groq/{LLM_MODEL_NAME}",
             api_key=GROQ_API_KEY,
             temperature=0.7,
         )
