@@ -19,6 +19,7 @@ import AgentProgress from './components/AgentProgress'
 import ReportViewer from './components/ReportViewer'
 import HistorySidebar from './components/HistorySidebar'
 import AuthScreen from './components/AuthScreen'
+import ResetPassword from './components/ResetPassword'
 import { supabase } from './lib/supabase'
 
 // Back-end URL pointer (Uses environment variable in production, falls back to localhost)
@@ -28,6 +29,10 @@ function App() {
     // ─── Auth State ───────────────────────────────────────
     const [session, setSession] = useState(null)
     const [authLoading, setAuthLoading] = useState(true)
+    // An emailed reset link signs the user in; this flag keeps them on the "new password" screen.
+    const [recovering, setRecovering] = useState(
+        () => /type=recovery/.test(window.location.hash)
+    )
 
     // ─── Application State ────────────────────────────────
     const [screen, setScreen] = useState('input')
@@ -57,7 +62,8 @@ function App() {
         // Listen for auth changes (login, logout)
         const {
             data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, session) => {
+        } = supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY') setRecovering(true)
             setSession(session)
             // If user logs out, clear their data from screen
             if (!session) {
@@ -261,6 +267,17 @@ function App() {
 
     if (!session) {
         return <AuthScreen />
+    }
+
+    if (recovering) {
+        return (
+            <ResetPassword
+                onDone={() => {
+                    setRecovering(false)
+                    history.replaceState(null, '', window.location.pathname + window.location.search)
+                }}
+            />
+        )
     }
 
     return (

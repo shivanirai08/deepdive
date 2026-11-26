@@ -55,16 +55,34 @@ function AuthScreen() {
     const [busy, setBusy] = useState(false)
     const [notice, setNotice] = useState(null) // { kind: 'error'|'info', text, needsConfirm? }
     const [awaitingConfirm, setAwaitingConfirm] = useState(false)
+    const [resetSent, setResetSent] = useState(false)
     const [coolLeft, setCoolLeft] = useCountdown()
     const [resendLeft, setResendLeft] = useCountdown()
 
+    // Expired or reused email links come back as #error_description=... in the URL.
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const code = params.get('error_code')
+        if (!code) return
+        const expired = code === 'otp_expired'
+        setNotice({
+            kind: 'error',
+            text: expired
+                ? 'That email link has expired or was already used. Request a new one below.'
+                : (params.get('error_description') || 'That email link did not work.').replace(/\+/g, ' '),
+        })
+        history.replaceState(null, '', window.location.pathname + window.location.search)
+    }, [])
+
     const isLogin = mode === 'login'
+    const isForgot = mode === 'forgot'
     const cooling = !isLogin && coolLeft > 0 // the sign-up email limit must never block logging in
 
     const switchMode = (next) => {
         setMode(next)
         setNotice(null)
         setAwaitingConfirm(false)
+        setResetSent(false)
     }
 
     const submit = async (e) => {
@@ -75,6 +93,16 @@ function AuthScreen() {
         const cleanEmail = email.trim().toLowerCase()
 
         try {
+            if (isForgot) {
+                const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+                    redirectTo: window.location.origin,
+                })
+                if (error) throw error
+                setResetSent(true)
+                setResendLeft(RESEND_SECONDS)
+                return
+            }
+
             if (isLogin) {
                 const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
                 if (error) throw error
@@ -195,8 +223,30 @@ function AuthScreen() {
                             </button>
                         </div>
                     </div>
+                ) : resetSent ? (
+                    <div className="auth-confirm" role="status">
+                        <h2>Check your inbox</h2>
+                        <p>
+                            If an account exists for <strong>{email.trim()}</strong>, a link to choose a
+                            new password is on its way. It can take a minute; check spam too.
+                        </p>
+                        <div className="auth-row">
+                            <button type="button" className="btn-quiet" onClick={submit} disabled={busy || resendLeft > 0 || cooling}>
+                                {resendLeft > 0 ? `Send again in ${resendLeft}s` : 'Send the email again'}
+                            </button>
+                            <button type="button" className="btn-link" onClick={() => switchMode('login')}>
+                                Back to log in
+                            </button>
+                        </div>
+                    </div>
                 ) : (
                     <form onSubmit={submit} className="auth-form" noValidate={false}>
+                        {isForgot ? (
+                            <div className="auth-forgot-head">
+                                <h2>Reset your password</h2>
+                                <p>Enter the email you signed up with and we will send a link to choose a new password.</p>
+                            </div>
+                        ) : (
                         <div className="auth-tabs" role="tablist" aria-label="Account">
                             <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? 'on' : ''} onClick={() => switchMode('login')}>
                                 Log in
@@ -205,6 +255,7 @@ function AuthScreen() {
                                 Create account
                             </button>
                         </div>
+                        )}
 
                         {notice && (
                             <div className={`auth-note ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>
@@ -226,6 +277,7 @@ function AuthScreen() {
                             />
                         </label>
 
+                        {!isForgot && (
                         <label className="field">
                             <span>Password</span>
                             <div className="field-pw">
@@ -250,6 +302,13 @@ function AuthScreen() {
                                 </button>
                             </div>
                         </label>
+                        )}
+
+                        {isLogin && (
+                            <button type="button" className="btn-link auth-forgot" onClick={() => switchMode('forgot')}>
+                                Forgot password?
+                            </button>
+                        )}
 
                         <button type="submit" className="btn-primary" disabled={busy || cooling}>
                             <span>
@@ -257,10 +316,16 @@ function AuthScreen() {
                                     ? 'One moment…'
                                     : cooling
                                         ? `Try again in ${coolLeft}s`
-                                        : isLogin ? 'Log in' : 'Create account'}
+                                        : isForgot ? 'Send reset link' : isLogin ? 'Log in' : 'Create account'}
                             </span>
                             {!busy && !cooling && <IconArrow />}
                         </button>
+
+                        {isForgot && (
+                            <button type="button" className="btn-link" onClick={() => switchMode('login')}>
+                                Back to log in
+                            </button>
+                        )}
 
                         {notice?.needsConfirm && (
                             <button type="button" className="btn-link" onClick={resend} disabled={busy || resendLeft > 0}>

@@ -34,7 +34,7 @@ if groq_key and not os.getenv("OPENAI_API_KEY"):
     os.environ["OPENAI_API_KEY"] = groq_key
     os.environ["OPENAI_API_BASE"] = "https://api.groq.com/openai/v1"
     os.environ["OPENAI_BASE_URL"] = "https://api.groq.com/openai/v1"
-    os.environ["OPENAI_MODEL_NAME"] = "llama-3.3-70b-versatile"
+    os.environ["OPENAI_MODEL_NAME"] = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 # ─── API Keys ───────────────────────────────────────────────
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -46,7 +46,8 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 # Newer CrewAI (1.x) validates `llm` as a string or a crewai LLM object and
 # rejects LangChain chat models such as ChatGroq. crewai.LLM talks to Groq
 # through litellm using the "groq/<model>" naming.
-LLM_MODEL_NAME = "llama-3.3-70b-versatile"
+# Override with GROQ_MODEL in .env when Groq retires a model (llama-3.3-70b-versatile was removed).
+LLM_MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 _llm_instance = None
 

@@ -6,7 +6,7 @@ An AI-powered, production-ready multi agent research platform that orchestrates 
 
 ## 🚀 Key Features
 
-- **Specialized Multi-Agent Crew:** Powered by CrewAI and Groq's high-speed LPU inference (`llama-3.3-70b-versatile`), coordinating 4 unique agents:
+- **Specialized Multi-Agent Crew:** Powered by CrewAI and Groq's high-speed LPU inference (`openai/gpt-oss-120b`, configurable via `GROQ_MODEL`), coordinating 4 unique agents:
   - 📝 **Planner Agent:** Decomposes broad research topics into a structured, execution-ready outline of sub-tasks.
   - 🔍 **Search Agent:** Conducts live, targeted web searches using Tavily Search API.
   - 📊 **Analyzer Agent:** Synthesizes findings, resolves contradictions, extracts statistics, and outputs chart data.
