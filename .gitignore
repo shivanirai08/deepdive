@@ -9,6 +9,7 @@ dist/
 build/
 venv/
 .venv/
+.venv-py314/
 
 # ChromaDB
 chroma_db/

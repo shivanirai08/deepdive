@@ -22,35 +22,23 @@ The agent has the Tavily search tool attached, so it can:
 """
 
 from crewai import Agent, Task
+from crewai_tools import TavilySearchTool
 from backend.config import get_llm, TAVILY_API_KEY
-
-# WHY we import TavilySearchResults from langchain:
-# CrewAI integrates seamlessly with LangChain tools. Tavily's LangChain
-# integration is well-tested and returns structured results that CrewAI
-# can pass between agents automatically.
-try:
-    from langchain_community.tools.tavily_search import TavilySearchResults
-    TAVILY_AVAILABLE = True
-except ImportError:
-    TAVILY_AVAILABLE = False
-
 
 def _get_search_tools():
     """
     Returns the list of tools available to the Search Agent.
 
-    WHY conditional tool loading:
-    If the user hasn't installed langchain-community or doesn't have a
-    Tavily API key, we still want the agent to work — it'll just use the
-    LLM's training knowledge instead of live web results.
+    If no Tavily API key is configured, the search agent runs without tools
+    and its task explicitly avoids claiming live research.
     """
     tools = []
-    if TAVILY_AVAILABLE and TAVILY_API_KEY:
-        tavily_tool = TavilySearchResults(
-            max_results=5,  # WHY 5: Balance between coverage and speed/cost
-            # Each result includes title, URL, and content snippet
+    if TAVILY_API_KEY:
+        tools.append(
+            TavilySearchTool(
+                max_results=5,  # WHY 5: Balance between coverage and speed/cost
+            )
         )
-        tools.append(tavily_tool)
     return tools
 
 
@@ -65,10 +53,10 @@ def create_search_agent():
     return Agent(
         role="Research Search Specialist",
         goal=(
-            "Execute web searches for each research sub-task provided by the "
-            "Planner. Find the most relevant, credible, and recent sources for "
-            "each sub-task. Prioritize academic papers, reputable news outlets, "
-            "and official reports."
+            "Find the most relevant, credible, and recent sources for each "
+            "research sub-task provided by the Planner, using the available "
+            "search tool when one is provided. If no search tool is available, "
+            "do not attempt external tool calls or fabricate sources."
         ),
         backstory=(
             "You are a skilled research librarian and information specialist. "
@@ -93,17 +81,26 @@ def create_search_task(agent, planner_output):
     the Planner's output directly in the task description, the Search Agent
     can parse the sub-tasks and craft appropriate queries.
     """
+    if agent.tools:
+        search_instructions = (
+            "Use the attached search tool for each sub-task and collect 2-3 "
+            "diverse, credible sources, preferring recent publications. "
+            "Include each source's title, URL, and a content summary."
+        )
+    else:
+        search_instructions = (
+            "No search tool is available for this agent. Do not attempt to "
+            "call external tools or invent sources. Clearly state that live "
+            "research could not be performed and provide only relevant "
+            "background knowledge."
+        )
+
     return Task(
         description=(
-            f"Based on the research plan below, conduct web searches to find "
-            f"relevant, high-quality sources for each sub-task.\n\n"
+            f"Based on the research plan below, find relevant, high-quality "
+            f"sources for each sub-task.\n\n"
             f"Research Plan:\n{planner_output}\n\n"
-            f"For each sub-task:\n"
-            f"1. Use the search tool to find relevant articles and sources\n"
-            f"2. Collect at least 2-3 sources per sub-task\n"
-            f"3. Include the source title, URL, and a content summary\n\n"
-            f"Focus on finding diverse, credible sources. Prefer recent "
-            f"publications (last 2-3 years) when available."
+            f"{search_instructions}"
         ),
         expected_output=(
             "A structured list of sources organized by sub-task:\n\n"
