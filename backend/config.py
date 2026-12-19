@@ -48,6 +48,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 # through litellm using the "groq/<model>" naming.
 # Override with GROQ_MODEL in .env when Groq retires a model (llama-3.3-70b-versatile was removed).
 LLM_MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MAX_TOKENS = int(os.getenv("GROQ_MAX_TOKENS", "3072"))
 
 _llm_instance = None
 
@@ -68,6 +69,7 @@ def get_llm():
             model=f"groq/{LLM_MODEL_NAME}",
             api_key=GROQ_API_KEY,
             temperature=0.7,
+            max_tokens=GROQ_MAX_TOKENS,
         )
     return _llm_instance
 

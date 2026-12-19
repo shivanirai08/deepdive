@@ -5,9 +5,9 @@ import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import ChartVisualizations from './ChartVisualizations'
 import { applyTheme, getTheme } from '../lib/theme'
-import { IconDownload, IconCopy, IconFile, IconPlus } from './Icons'
+import { IconDownload, IconCopy, IconFile, IconPlus, IconRefresh, IconAlert } from './Icons'
 
-function ReportViewer({ report, query, onNewResearch, onCopy, chartData = null }) {
+function ReportViewer({ report, query, onNewResearch, onCopy, onRetry, error, chartData = null }) {
 
     const handleExportPDF = async () => {
         const element = document.getElementById('report-content-export');
@@ -126,9 +126,23 @@ function ReportViewer({ report, query, onNewResearch, onCopy, chartData = null }
 
     return (
         <article className="report">
+            {error && (
+                <div className="notice-error" role="alert">
+                    <IconAlert width={18} height={18} />
+                    <div>
+                        <strong>That retry did not finish.</strong>
+                        <p>{error}</p>
+                    </div>
+                </div>
+            )}
             <header className="report-head">
                 <h1>{query}</h1>
                 <div className="report-actions">
+                    {onRetry && (
+                        <button className="btn-quiet" onClick={onRetry} id="retry-research-btn">
+                            <IconRefresh /><span>Retry research</span>
+                        </button>
+                    )}
                     <button className="btn-quiet" onClick={handleExportPDF} id="export-pdf-btn">
                         <IconDownload /><span>PDF</span>
                     </button>

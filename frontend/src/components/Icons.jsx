@@ -32,3 +32,4 @@ export const IconMenu = (p) => (<svg {...base} {...p}><path d="M4 7h16M4 12h16M4
 export const IconClose = (p) => (<svg {...base} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>)
 export const IconLogout = (p) => (<svg {...base} {...p}><path d="M14 4.5H6.5V19.5H14M10 12h10m0 0l-3-3m3 3l-3 3" /></svg>)
 export const IconArrow = (p) => (<svg {...base} {...p}><path d="M5 12h14m0 0l-5-5m5 5l-5 5" /></svg>)
+export const IconRefresh = (p) => (<svg {...base} {...p}><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9A7 7 0 0118 7l2 5M4 12l2 5a7 7 0 0012.5-2" /></svg>)

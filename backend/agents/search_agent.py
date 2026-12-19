@@ -36,7 +36,8 @@ def _get_search_tools():
     if TAVILY_API_KEY:
         tools.append(
             TavilySearchTool(
-                max_results=5,  # WHY 5: Balance between coverage and speed/cost
+                max_results=3,
+                max_content_length_per_result=500,
             )
         )
     return tools

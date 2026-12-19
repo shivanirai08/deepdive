@@ -14,6 +14,7 @@ An AI-powered, production-ready multi agent research platform that orchestrates 
 - **Server-Sent Events (SSE):** Streaming progress updates from the backend to the frontend in real time, so users can watch the agents think, search, analyze, and write.
 - **Dynamic Visualizations:** Automatically extracts structured JSON data from agent analyses and renders interactive charts (Bar & Doughnut) using Chart.js.
 - **Secure Authentication & Session History:** Email/password sign-up and login via **Supabase Auth**, with a Postgres database and Row Level Security (RLS) so each user only sees their own research history.
+- **Retry Saved Research:** Rerun a report from its report page and update the same history entry instead of creating a duplicate.
 - **Rich User Interface:** Modern React frontend featuring a dark-themed glassmorphic design, subtle micro-animations, glowing background gradients, and PDF/Markdown export.
 
 ---
@@ -83,6 +84,8 @@ Before you start, make sure you have:
 4. Create a `.env` file in the project root and fill in your API keys and Supabase credentials:
    ```env
    GROQ_API_KEY=your-groq-key
+   # Optional completion budget per model request (default: 3072)
+   GROQ_MAX_TOKENS=3072
    TAVILY_API_KEY=your-tavily-key
    SUPABASE_URL=https://your-project.supabase.co
    SUPABASE_KEY=your-supabase-anon-key

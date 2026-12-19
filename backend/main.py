@@ -3,7 +3,7 @@ main.py — FastAPI Server
 =========================
 WHY THIS FILE EXISTS:
 This is the HTTP API that connects the frontend to the agent pipeline.
-It exposes three main endpoints:
+It exposes these endpoints:
 
 1. POST /api/research — Starts a new research pipeline
    - Accepts a JSON body with { "query": "..." }
@@ -12,11 +12,12 @@ It exposes three main endpoints:
      the user sees nothing for a minute. SSE pushes real-time updates
      like "Planner is thinking..." → "Searching for sources..." etc.
 
-2. GET /api/history — Returns past research tasks
+2. POST /api/research/{id}/retry — Reruns a saved task in its existing record
+3. GET /api/history — Returns past research tasks
    - Used by the history sidebar in the frontend
    - Returns only metadata (query, status, date) for performance
 
-3. GET /api/research/{id} — Returns a specific research report
+4. GET /api/research/{id} — Returns a specific research report
    - Used when clicking a history item to view the full report
    - Returns ALL data including the full Markdown report
 
@@ -112,9 +113,76 @@ app.add_middleware(
 
 # ─── Endpoints ─────────────────────────────────────────────
 
+def _research_event_stream(query, task_id, token):
+    async def event_generator():
+        event_queue = asyncio.Queue()
+
+        async def progress_callback(agent_name, status, data=None):
+            await event_queue.put({
+                "agent": agent_name,
+                "status": status,
+                "data": str(data)[:500] if data else None,
+            })
+
+        async def run_pipeline():
+            try:
+                result = await run_research(query, progress_callback)
+
+                if task_id:
+                    try:
+                        from backend.supabase_client import update_research_task
+                        update_research_task(task_id, {
+                            "status": "completed",
+                            "sub_tasks": result.get("sub_tasks"),
+                            "sources": result.get("sources"),
+                            "analysis": result.get("analysis"),
+                            "report": result.get("report"),
+                        }, token)
+                    except Exception as e:
+                        print(f"⚠️  Supabase update failed: {e}")
+
+                await event_queue.put({
+                    "agent": "complete",
+                    "status": "done",
+                    "report": result.get("report", ""),
+                    "chart_data": result.get("chart_data"),
+                    "task_id": task_id,
+                })
+            except Exception as e:
+                await event_queue.put({
+                    "agent": "error",
+                    "status": "failed",
+                    "data": str(e),
+                })
+
+                if task_id:
+                    try:
+                        from backend.supabase_client import update_research_task
+                        update_research_task(task_id, {
+                            "status": "failed",
+                        }, token)
+                    except Exception as update_error:
+                        print(f"⚠️  Supabase status update failed: {update_error}")
+            finally:
+                await event_queue.put(None)
+
+        asyncio.create_task(run_pipeline())
+
+        while True:
+            event = await event_queue.get()
+            if event is None:
+                break
+            yield {
+                "event": "message",
+                "data": json.dumps(event),
+            }
+
+    return EventSourceResponse(event_generator())
+
+
 @app.post("/api/research")
 async def start_research(
-    request: ResearchRequest, 
+    request: ResearchRequest,
     auth_data=Depends(get_current_user)
 ):
     """
@@ -129,77 +197,46 @@ async def start_research(
     # Try to log to Supabase (graceful fallback if not configured)
     task_record = None
     try:
-        from backend.supabase_client import log_research_task, update_research_task
+        from backend.supabase_client import log_research_task
         task_record = log_research_task(request.query, user_id, token)
     except Exception as e:
         print(f"⚠️  Supabase logging skipped: {e}")
 
-    async def event_generator():
-        event_queue = asyncio.Queue()
+    task_id = task_record.get("id") if task_record else None
+    return _research_event_stream(request.query, task_id, token)
 
-        async def progress_callback(agent_name, status, data=None):
-            await event_queue.put({
-                "agent": agent_name,
-                "status": status,
-                "data": str(data)[:500] if data else None,
-            })
 
-        async def run_pipeline():
-            try:
-                result = await run_research(request.query, progress_callback)
-                await event_queue.put({
-                    "agent": "complete",
-                    "status": "done",
-                    "report": result.get("report", ""),
-                    "chart_data": result.get("chart_data"),
-                    "task_id": task_record["id"] if task_record else None,
-                })
+@app.post("/api/research/{task_id}/retry")
+async def retry_research(task_id: str, auth_data=Depends(get_current_user)):
+    """
+    Rerun a saved research task and update its existing record.
+    """
+    user, token = auth_data
 
-                # Save to Supabase
-                if task_record:
-                    try:
-                        update_research_task(task_record["id"], {
-                            "status": "completed",
-                            "sub_tasks": result.get("sub_tasks"),
-                            "sources": result.get("sources"),
-                            "analysis": result.get("analysis"),
-                            "report": result.get("report"),
-                        }, token)
-                    except Exception as e:
-                        print(f"⚠️  Supabase update failed: {e}")
+    try:
+        from backend.supabase_client import get_research_by_id, update_research_task
+        task = get_research_by_id(task_id, token)
+        if not task:
+            raise HTTPException(status_code=404, detail="Research task not found")
+        if task.get("user_id") != user.id:
+            raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this task")
+        if task.get("status") == "in_progress":
+            raise HTTPException(status_code=409, detail="This research is already running")
 
-            except Exception as e:
-                await event_queue.put({
-                    "agent": "error",
-                    "status": "failed",
-                    "data": str(e),
-                })
+        query = task.get("query")
+        if not isinstance(query, str) or not query.strip():
+            raise HTTPException(status_code=400, detail="Research task has no query")
+        query = query.strip()
 
-                if task_record:
-                    try:
-                        update_research_task(task_record["id"], {
-                            "status": "failed",
-                        }, token)
-                    except Exception:
-                        pass
+        updated_task = update_research_task(task_id, {"status": "in_progress"}, token)
+        if not updated_task:
+            raise HTTPException(status_code=404, detail="Research task not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
-            finally:
-                await event_queue.put(None)
-
-        # Start pipeline in background
-        asyncio.create_task(run_pipeline())
-
-        # Yield events as they come
-        while True:
-            event = await event_queue.get()
-            if event is None:
-                break
-            yield {
-                "event": "message",
-                "data": json.dumps(event),
-            }
-
-    return EventSourceResponse(event_generator())
+    return _research_event_stream(query, task_id, token)
 
 
 @app.get("/api/history")

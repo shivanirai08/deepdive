@@ -105,14 +105,17 @@ function App() {
     }, [session, fetchHistory])
 
     // ─── Start Research ───────────────────────────────────
-    const startResearch = async (researchQuery) => {
+    const startResearch = async (researchQuery, taskId = null) => {
         if (!session) return;
 
+        const isRetry = Boolean(taskId)
         setQuery(researchQuery)
         setScreen('progress')
         setError(null)
-        setReport('')
-        setChartData(null)
+        if (!isRetry) {
+            setReport('')
+            setChartData(null)
+        }
 
         setAgentStates({
             planner: { status: 'waiting', message: '' },
@@ -122,14 +125,19 @@ function App() {
         })
 
         try {
-            const response = await fetch(`${API_BASE}/api/research`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${session.access_token}`
-                },
-                body: JSON.stringify({ query: researchQuery }),
-            })
+            const response = await fetch(
+                isRetry
+                    ? `${API_BASE}/api/research/${taskId}/retry`
+                    : `${API_BASE}/api/research`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${session.access_token}`
+                    },
+                    body: isRetry ? undefined : JSON.stringify({ query: researchQuery }),
+                }
+            )
 
             if (response.status === 401) {
                 await supabase.auth.signOut()
@@ -158,7 +166,7 @@ function App() {
                     if (line.startsWith('data: ')) {
                         try {
                             const eventData = JSON.parse(line.slice(6))
-                            handleSSEEvent(eventData)
+                            handleSSEEvent(eventData, isRetry)
                         } catch (e) {
                             // Skip malformed JSON lines
                         }
@@ -170,11 +178,11 @@ function App() {
             setError(offline
                 ? 'Could not reach the research server. It may still be waking up; wait a minute and try again.'
                 : e.message)
-            setScreen('input')
+            setScreen(isRetry ? 'report' : 'input')
         }
     }
 
-    const handleSSEEvent = (event) => {
+    const handleSSEEvent = (event, isRetry = false) => {
         const { agent, status, data, report: eventReport, chart_data: eventChartData, task_id } = event
 
         if (agent === 'complete' && status === 'done') {
@@ -188,7 +196,7 @@ function App() {
 
         if (agent === 'error') {
             setError(data || 'An unknown error occurred')
-            setScreen('input')
+            setScreen(isRetry ? 'report' : 'input')
             return
         }
 
@@ -209,6 +217,7 @@ function App() {
             })
             if (res.ok) {
                 const data = await res.json()
+                setError(null)
                 setQuery(data.query || '')
                 setReport(data.report || '')
 
@@ -244,6 +253,12 @@ function App() {
         setChartData(null)
         setError(null)
         setSelectedTaskId(null)
+    }
+
+    const retryResearch = () => {
+        if (selectedTaskId) {
+            startResearch(query, selectedTaskId)
+        }
     }
 
     const copyReport = () => {
@@ -310,6 +325,8 @@ function App() {
                         chartData={chartData}
                         onNewResearch={startNew}
                         onCopy={copyReport}
+                        onRetry={selectedTaskId ? retryResearch : null}
+                        error={error}
                     />
                 )}
             </main>
