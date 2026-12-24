@@ -6,6 +6,7 @@ const AGENTS = [
     { key: 'search', name: 'Searcher', role: 'Finds sources on the web for each sub-question' },
     { key: 'analyzer', name: 'Analyst', role: 'Cross-checks the sources and pulls out the numbers' },
     { key: 'writer', name: 'Writer', role: 'Writes the report with numbered citations' },
+    { key: 'verifier', name: 'Verifier', role: 'Checks every factual claim against source passages' },
 ]
 
 function useElapsed() {

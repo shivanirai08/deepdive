@@ -4,10 +4,11 @@ import remarkGfm from 'remark-gfm'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import ChartVisualizations from './ChartVisualizations'
+import ClaimVerificationPanel from './ClaimVerificationPanel'
 import { applyTheme, getTheme } from '../lib/theme'
 import { IconDownload, IconCopy, IconFile, IconPlus, IconRefresh, IconAlert } from './Icons'
 
-function ReportViewer({ report, query, onNewResearch, onCopy, onRetry, error, chartData = null }) {
+function ReportViewer({ report, query, onNewResearch, onCopy, onRetry, error, chartData = null, verification = null }) {
 
     const handleExportPDF = async () => {
         const element = document.getElementById('report-content-export');
@@ -169,6 +170,7 @@ function ReportViewer({ report, query, onNewResearch, onCopy, onRetry, error, ch
                     )}
                 </div>
                 {chartData && <ChartVisualizations data={chartData} />}
+                <ClaimVerificationPanel verification={verification} />
             </div>
         </article>
     )

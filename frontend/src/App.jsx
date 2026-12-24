@@ -39,6 +39,7 @@ function App() {
     const [query, setQuery] = useState('')
     const [report, setReport] = useState('')
     const [chartData, setChartData] = useState(null)
+    const [verification, setVerification] = useState(null)
     const [history, setHistory] = useState([])
     const [selectedTaskId, setSelectedTaskId] = useState(null)
     const [error, setError] = useState(null)
@@ -49,6 +50,7 @@ function App() {
         search: { status: 'waiting', message: '' },
         analyzer: { status: 'waiting', message: '' },
         writer: { status: 'waiting', message: '' },
+        verifier: { status: 'waiting', message: '' },
     })
 
     // ─── Auth Initialization ──────────────────────────────
@@ -187,6 +189,7 @@ function App() {
 
         if (agent === 'complete' && status === 'done') {
             setReport(eventReport || '')
+            setVerification(data?.verification || null)
             setChartData(eventChartData || null)
             setSelectedTaskId(task_id)
             setScreen('report')
@@ -323,6 +326,7 @@ function App() {
                         report={report}
                         query={query}
                         chartData={chartData}
+                        verification={verification}
                         onNewResearch={startNew}
                         onCopy={copyReport}
                         onRetry={selectedTaskId ? retryResearch : null}

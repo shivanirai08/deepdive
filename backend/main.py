@@ -146,6 +146,7 @@ def _research_event_stream(query, task_id, token):
                     "status": "done",
                     "report": result.get("report", ""),
                     "chart_data": result.get("chart_data"),
+                    "verification": result.get("verification"),
                     "task_id": task_id,
                 })
             except Exception as e:

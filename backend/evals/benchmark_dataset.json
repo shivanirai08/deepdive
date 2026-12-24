@@ -1,0 +1,317 @@
+[
+  {
+    "claim_id": "C1",
+    "question": "What are key facts about AI energy consumption?",
+    "claim": "Data centers accounted for ~1-1.5% of global electricity use in 2022.",
+    "expected_sources": [
+      "S1"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C2",
+    "question": "What are key facts about CRISPR gene editing?",
+    "claim": "Cas9 was adapted for programmable genome editing in 2012.",
+    "expected_sources": [
+      "S2"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C3",
+    "question": "What are key facts about Quantum computing?",
+    "claim": "Shor algorithm factors integers in polynomial time on a fault-tolerant quantum computer.",
+    "expected_sources": [
+      "S3"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C4",
+    "question": "What are key facts about Solid-state batteries?",
+    "claim": "Solid-state electrolytes replace flammable liquid organic electrolytes.",
+    "expected_sources": [
+      "S4"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C5",
+    "question": "What are key facts about mRNA vaccines?",
+    "claim": "mRNA vaccines integrate into the host cell nuclear DNA.",
+    "expected_sources": [
+      "S5"
+    ],
+    "expected_status": "contradicted"
+  },
+  {
+    "claim_id": "C6",
+    "question": "What are key facts about Fusion energy?",
+    "claim": "NIF achieved net target energy gain in December 2022.",
+    "expected_sources": [
+      "S6"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C7",
+    "question": "What are key facts about Carbon capture?",
+    "claim": "Direct air capture currently removes over 10 gigatons of CO2 per year.",
+    "expected_sources": [
+      "S7"
+    ],
+    "expected_status": "contradicted"
+  },
+  {
+    "claim_id": "C8",
+    "question": "What are key facts about Autonomous vehicles?",
+    "claim": "Waymo operates commercial robotaxi services in Phoenix and San Francisco.",
+    "expected_sources": [
+      "S8"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C9",
+    "question": "What are key facts about GLP-1 agonists?",
+    "claim": "Semaglutide is a GLP-1 receptor agonist.",
+    "expected_sources": [
+      "S9"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C10",
+    "question": "What are key facts about Perovskite solar cells?",
+    "claim": "Perovskite-silicon tandems have exceeded 30% lab efficiency.",
+    "expected_sources": [
+      "S10"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C11",
+    "question": "What are key facts about Ocean acidification?",
+    "claim": "Ocean pH has decreased since the pre-industrial era due to CO2 uptake.",
+    "expected_sources": [
+      "S11"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C12",
+    "question": "What are key facts about Microplastics?",
+    "claim": "Microplastics have been detected in human blood samples.",
+    "expected_sources": [
+      "S12"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C13",
+    "question": "What are key facts about Antimicrobial resistance?",
+    "claim": "WHO lists antimicrobial resistance among top global public health threats.",
+    "expected_sources": [
+      "S13"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C14",
+    "question": "What are key facts about Small modular reactors?",
+    "claim": "SMRs are typically defined as reactors up to 300 MWe.",
+    "expected_sources": [
+      "S14"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C15",
+    "question": "What are key facts about Green hydrogen?",
+    "claim": "Green hydrogen is produced via electrolysis powered by renewable electricity.",
+    "expected_sources": [
+      "S15"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C16",
+    "question": "What are key facts about 6G networks?",
+    "claim": "6G commercial deployments began globally in 2021.",
+    "expected_sources": [
+      "S16"
+    ],
+    "expected_status": "contradicted"
+  },
+  {
+    "claim_id": "C17",
+    "question": "What are key facts about Brain-computer interfaces?",
+    "claim": "Non-invasive BCIs commonly use EEG to record neural activity.",
+    "expected_sources": [
+      "S17"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C18",
+    "question": "What are key facts about Vertical farming?",
+    "claim": "Vertical farms use hydroponic or aeroponic systems indoors.",
+    "expected_sources": [
+      "S18"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C19",
+    "question": "What are key facts about Sodium-ion batteries?",
+    "claim": "Sodium-ion batteries eliminate the need for lithium.",
+    "expected_sources": [
+      "S19"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C20",
+    "question": "What are key facts about Deepfake detection?",
+    "claim": "Watermarking and provenance standards like C2PA help verify media origin.",
+    "expected_sources": [
+      "S20"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C21",
+    "question": "What are key facts about Edge AI?",
+    "claim": "Running inference on-device reduces network latency.",
+    "expected_sources": [
+      "S21"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C22",
+    "question": "What are key facts about Space debris?",
+    "claim": "Kessler syndrome describes a cascading collision scenario in orbit.",
+    "expected_sources": [
+      "S22"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C23",
+    "question": "What are key facts about Geothermal energy?",
+    "claim": "Enhanced geothermal systems use engineered reservoirs to extract heat.",
+    "expected_sources": [
+      "S23"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C24",
+    "question": "What are key facts about Precision fermentation?",
+    "claim": "Precision fermentation uses engineered microbes to produce specific proteins.",
+    "expected_sources": [
+      "S24"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C25",
+    "question": "What are key facts about Zero-trust security?",
+    "claim": "Zero-trust assumes implicit trust based on network perimeter.",
+    "expected_sources": [
+      "S25"
+    ],
+    "expected_status": "contradicted"
+  },
+  {
+    "claim_id": "C26",
+    "question": "What are key facts about WebAssembly?",
+    "claim": "WebAssembly runs in a sandboxed execution environment in browsers.",
+    "expected_sources": [
+      "S26"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C27",
+    "question": "What are key facts about Differential privacy?",
+    "claim": "Differential privacy adds calibrated noise to protect individual records.",
+    "expected_sources": [
+      "S27"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C28",
+    "question": "What are key facts about Federated learning?",
+    "claim": "Federated learning trains models across decentralized devices without centralizing raw data.",
+    "expected_sources": [
+      "S28"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C29",
+    "question": "What are key facts about Photonic computing?",
+    "claim": "Photonic chips use photons rather than electrons for certain computations.",
+    "expected_sources": [
+      "S29"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C30",
+    "question": "What are key facts about Neuromorphic computing?",
+    "claim": "Neuromorphic architectures are inspired by biological spiking neural networks.",
+    "expected_sources": [
+      "S30"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C31",
+    "question": "What are key facts about Synthetic biology?",
+    "claim": "Synthetic biology applies engineering principles to design biological parts.",
+    "expected_sources": [
+      "S31"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C32",
+    "question": "What are key facts about Direct lithium extraction?",
+    "claim": "DLE aims to extract lithium from brines faster than evaporation ponds.",
+    "expected_sources": [
+      "S32"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C33",
+    "question": "What are key facts about Heat pumps?",
+    "claim": "Heat pumps transfer thermal energy rather than generating heat by combustion.",
+    "expected_sources": [
+      "S33"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C34",
+    "question": "What are key facts about Urban heat islands?",
+    "claim": "Increasing urban tree canopy can reduce local surface temperatures.",
+    "expected_sources": [
+      "S34"
+    ],
+    "expected_status": "supported"
+  },
+  {
+    "claim_id": "C35",
+    "question": "What are key facts about Retrieval-augmented generation?",
+    "claim": "RAG grounds LLM outputs using external retrieved documents.",
+    "expected_sources": [
+      "S35"
+    ],
+    "expected_status": "supported"
+  }
+]

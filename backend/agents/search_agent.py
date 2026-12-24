@@ -36,8 +36,8 @@ def _get_search_tools():
     if TAVILY_API_KEY:
         tools.append(
             TavilySearchTool(
-                max_results=3,
-                max_content_length_per_result=500,
+                max_results=2,
+                max_content_length_per_result=300,
             )
         )
     return tools
@@ -69,7 +69,7 @@ def create_search_agent():
         allow_delegation=False,
         llm=get_llm(),
         tools=_get_search_tools(),
-        max_iter=15,  # WHY 15: Enough for 3-5 sub-tasks × 2-3 searches each
+        max_iter=8,  # Bounded to stay within Groq 8k TPM limit
     )
 
 

@@ -41,7 +41,13 @@ from crewai import Crew, Process
 from backend.agents.planner_agent import create_planner_agent, create_planner_task
 from backend.agents.search_agent import create_search_agent, create_search_task
 from backend.agents.analyzer_agent import create_analyzer_agent, create_analyzer_task
-from backend.agents.writer_agent import create_writer_agent, create_writer_task
+from backend.agents.writer_agent import (
+    create_writer_agent,
+    create_writer_task,
+    parse_writer_output,
+)
+from backend.agents.verifier_agent import verify_claims_with_retries
+from backend.verification.evidence_store import EvidenceStore
 from backend.config import get_llm
 
 
@@ -129,6 +135,7 @@ async def run_research(query, progress_callback=None):
 
         search_result = await asyncio.to_thread(search_crew.kickoff)
         results["sources"] = str(search_result)
+        evidence_store = EvidenceStore.from_search_output(results["sources"])
 
         await notify("search", "done", results["sources"])
 
@@ -175,7 +182,12 @@ async def run_research(query, progress_callback=None):
         await notify("writer", "active", "Writing your research report...")
 
         writer_agent = create_writer_agent()
-        writer_task = create_writer_task(writer_agent, query, results["analysis"])
+        writer_task = create_writer_task(
+            writer_agent,
+            query,
+            results["analysis"][:6000],
+            evidence_context=evidence_store.format_for_prompt(),
+        )
 
         writer_crew = Crew(
             agents=[writer_agent],
@@ -186,9 +198,30 @@ async def run_research(query, progress_callback=None):
         )
 
         writer_result = await asyncio.to_thread(writer_crew.kickoff)
-        results["report"] = str(writer_result)
+        writer_structured = parse_writer_output(str(writer_result), evidence_store)
+        results["report"] = writer_structured.report_markdown
 
         await notify("writer", "done", results["report"])
+
+        # ═══════════════════════════════════════════
+        # STEP 5: VERIFIER AGENT
+        # ═══════════════════════════════════════════
+        await notify("verifier", "active", "Verifying factual claims against source passages...")
+        verification_summary = await asyncio.to_thread(
+            verify_claims_with_retries,
+            writer_structured.claims,
+            evidence_store,
+        )
+        results["verification"] = verification_summary.model_dump()
+
+        await notify(
+            "verifier",
+            "done",
+            f"Verified {verification_summary.total_claims} claims "
+            f"({verification_summary.supported} supported, "
+            f"{verification_summary.contradicted} contradicted, "
+            f"{verification_summary.unverified} unverified).",
+        )
 
         return results
 

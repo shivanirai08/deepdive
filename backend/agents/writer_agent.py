@@ -17,8 +17,12 @@ the analysis in the most effective way possible. It's like having a
 professional technical writer on your research team.
 """
 
+import json
+import re
 from crewai import Agent, Task
 from backend.config import get_llm
+from backend.verification.schemas import ClaimItem, WriterStructuredOutput
+from backend.verification.evidence_store import EvidenceStore
 
 
 def create_writer_agent():
@@ -51,26 +55,22 @@ def create_writer_agent():
     )
 
 
-def create_writer_task(agent, research_query, analysis_output):
+def create_writer_task(agent, research_query, analysis_output, evidence_context=""):
     """
-    Creates the writing task based on the analysis.
-
-    WHY this report structure:
-    Professional research reports follow a standard pattern:
-    1. Title & metadata (context)
-    2. Executive Summary (for busy readers who want the TL;DR)
-    3. Introduction (why this topic matters)
-    4. Detailed sections (the actual research findings)
-    5. Key Takeaways (actionable conclusions)
-    6. Sources (credibility and further reading)
-
-    This structure is universally understood and maximizes readability.
+    Creates the writing task based on the analysis and retrieved evidence passages.
     """
+    evidence_section = (
+        f"\nRetrieved Source Passages (use ONLY these S-IDs in evidence_ids):\n"
+        f"{evidence_context}\n"
+        if evidence_context
+        else ""
+    )
     return Task(
         description=(
             f"Write a comprehensive research report based on the following analysis:\n\n"
             f"Original Research Question: {research_query}\n\n"
-            f"Analysis:\n{analysis_output}\n\n"
+            f"Analysis:\n{analysis_output}\n"
+            f"{evidence_section}\n"
             f"Your report should follow this structure:\n"
             f"1. **Title**: A compelling, descriptive title\n"
             f"2. **Executive Summary**: A 2-3 paragraph overview of the key findings\n"
@@ -82,18 +82,65 @@ def create_writer_task(agent, research_query, analysis_output):
             f"Use proper Markdown formatting: headers (##), bullet points, bold text, "
             f"and blockquotes for important quotes. Make the report engaging and "
             f"accessible to a general audience while maintaining academic rigor. "
-            f"Crucially, YOU MUST INCLUDE INLINE CITATION NUMBERS e.g. [1] THROUGHOUT THE TEXT."
+            f"Crucially, YOU MUST INCLUDE INLINE CITATION NUMBERS e.g. [1] THROUGHOUT THE TEXT.\n\n"
+            f"AFTER the Markdown report, append a fenced JSON block labeled `claims_json` containing "
+            f"every factual claim made in the report and the exact `evidence_ids` (from the S-IDs above) "
+            f"that support it:\n"
+            f"```claims_json\n"
+            f'{{\n  "claims": [\n    {{"claim_id": "C1", "text": "Example factual claim", "evidence_ids": ["S1"]}}\n  ]\n}}\n'
+            f"```\n"
+            f"Every evidence_id MUST be an S-ID from the Retrieved Source Passages above. Never invent IDs."
         ),
         expected_output=(
-            "A complete Markdown research report with:\n"
-            "- A compelling title (# heading)\n"
-            "- Executive Summary\n"
-            "- Introduction with context\n"
-            "- 3-5 detailed finding sections (## headings) WITH inline citations e.g. [1], [2]\n"
-            "- Key Takeaways as bullet points\n"
-            "- ## References section with numbered sources\n"
-            "- Proper Markdown formatting throughout\n"
-            "- Approximately 1500-2500 words"
+            "A complete Markdown research report followed by a ```claims_json ... ``` block "
+            "listing each factual claim with its claim_id, text, and valid evidence_ids."
         ),
         agent=agent,
     )
+
+
+def parse_writer_output(raw_output: str, evidence_store: EvidenceStore) -> WriterStructuredOutput:
+    """
+    Separate the Markdown report from the ```claims_json``` block and validate
+    all claims and evidence_ids against the authoritative EvidenceStore.
+    """
+    claims_pattern = re.compile(r"```claims_json\s*(.*?)\s*```", re.DOTALL)
+    match = claims_pattern.search(raw_output)
+
+    report_md = claims_pattern.sub("", raw_output).strip()
+    validated_claims = []
+
+    if match:
+        try:
+            payload = json.loads(match.group(1))
+            for idx, raw_claim in enumerate(payload.get("claims", []), start=1):
+                cid = str(raw_claim.get("claim_id") or f"C{idx}")
+                text = str(raw_claim.get("text") or "").strip()
+                raw_ids = raw_claim.get("evidence_ids") or []
+                valid_ids = evidence_store.validate_ids([str(x) for x in raw_ids])
+                if text:
+                    validated_claims.append(
+                        ClaimItem(claim_id=cid, text=text, evidence_ids=valid_ids)
+                    )
+        except Exception as e:
+            print(f"⚠️ Failed to parse writer claims_json: {e}")
+
+    # Fallback: if the Writer omitted claims_json, extract cited sentences/bullets from Markdown
+    if not validated_claims and report_md:
+        cite_re = re.compile(r"\[(\d+)\]")
+        idx = 1
+        for line in report_md.splitlines():
+            clean = line.strip().lstrip("-*• ").strip()
+            if not clean or clean.startswith("#") or len(clean) < 25:
+                continue
+            cites = cite_re.findall(clean)
+            if cites:
+                ev_ids = evidence_store.validate_ids([f"S{c}" for c in cites])
+                validated_claims.append(
+                    ClaimItem(claim_id=f"C{idx}", text=clean, evidence_ids=ev_ids)
+                )
+                idx += 1
+                if idx > 15:
+                    break
+
+    return WriterStructuredOutput(report_markdown=report_md, claims=validated_claims)
